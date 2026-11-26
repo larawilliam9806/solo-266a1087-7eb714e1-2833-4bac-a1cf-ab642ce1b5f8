@@ -55,6 +55,26 @@ CREATE INDEX IF NOT EXISTS idx_leases_pool     ON leases(pool_id);
 CREATE TABLE IF NOT EXISTS site_locks (
     site_id TEXT PRIMARY KEY
 );
+
+-- Reverse DNS delegation.  A delegation belongs to one *lease row* (not to a
+-- CIDR): after a segment migration or an expiry + re-acquisition of the very
+-- same prefix the new lease starts without a delegation, as required.
+CREATE TABLE IF NOT EXISTS lease_delegations (
+    lease_id   INTEGER PRIMARY KEY REFERENCES leases(id) ON DELETE CASCADE,
+    default_ns TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS lease_delegation_zones (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    lease_id   INTEGER NOT NULL REFERENCES leases(id) ON DELETE CASCADE,
+    cidr       TEXT NOT NULL,
+    prefix_len INTEGER NOT NULL,
+    ns         TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_delegation_zones_lease
+    ON lease_delegation_zones(lease_id);
 """
 
 
